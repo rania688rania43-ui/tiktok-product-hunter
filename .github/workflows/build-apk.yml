@@ -18,22 +18,21 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Setup Java JDK 17
+      - name: Setup Java JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Initialize Capacitor App & Add Android
+      - name: Initialize Capacitor App & Build Android Project
         run: |
           mkdir -p android-wrapper
           cd android-wrapper
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "TikTok Product Hunter" "com.rania.tiktokhunter" --web-dir www
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           mkdir -p www
           echo "<h1>Loading TikTok Product Hunter...</h1>" > www/index.html
           cat << 'EOF' > capacitor.config.json
