@@ -16,11 +16,11 @@ with st.sidebar:
     
     st.divider()
     st.subheader("🎛️ Kriteria Penyaringan")
-    max_terjual = st.number_input("Maksimal Jumlah Terjual / Afiliator", min_value=0, max_value=100000, value=10, help="Isi 0 jika hanya ingin mencari produk yang benar-benar baru (0 terjual)")
+    max_terjual = st.number_input("Maksimal Jumlah Terjual / Afiliator", min_value=0, max_value=100000, value=0, help="0 berarti hanya produk yang benar-benar baru dan belum ada angka terjual")
     min_komisi = st.number_input("Minimal Komisi (%)", min_value=1, max_value=90, value=10)
 
 # Area Unggah Gambar Screenshot dari HP
-st.info("💡 **Tips Riset di HP:** Di halaman **Temukan** aplikasi TikTok Anda, tekan ikon **Filter (garis dua)** di sebelah kiri *Sampel gratis* -> urutkan berdasarkan **Terbaru** -> ambil screenshot -> unggah ke sini!")
+st.info("💡 **Tips Riset di HP:** Di halaman **Temukan** aplikasi TikTok Anda, urutkan berdasarkan **Komisi tertinggi** atau cari kata kunci spesifik -> ambil screenshot -> unggah ke sini!")
 gambar_upload = st.file_uploader("Pilih 1 atau beberapa gambar screenshot katalog dari HP (.jpg, .png):", type=["jpg", "jpeg", "png"], accept_multiple_files=True)
 tombol_proses_gambar = st.button("🔍 Baca Gambar & Saring Produk Sekarang", type="primary")
 
@@ -30,18 +30,24 @@ if tombol_proses_gambar:
     elif not gambar_upload:
         st.warning("⚠️ Silakan unggah minimal 1 gambar screenshot katalog terlebih dahulu.")
     else:
-        with st.spinner("AI sedang membaca semua produk di dalam gambar dan menghitung komisinya..."):
+        with st.spinner("AI sedang membaca kartu produk yang utuh dan menghitung komisinya..."):
             try:
                 client = genai.Client(api_key=gemini_key)
                 daftar_gambar = [Image.open(img) for img in gambar_upload]
                 prompt = """
-                Ekstrak semua daftar produk yang terlihat lengkap pada gambar screenshot halaman TikTok Shop Affiliate (Temukan) ini menjadi format JSON array murni (tanpa teks tambahan, tanpa markdown ```json).
-                Perhatikan aturan ekstraksi berikut untuk setiap produk:
+                Ekstrak daftar produk dari gambar-gambar screenshot katalog TikTok Shop Affiliate ini menjadi format JSON array murni (tanpa teks tambahan, tanpa markdown ```json).
+
+                ATURAN SANGAT PENTING (WAJIB DIPATUHI):
+                1. HANYA ekstrak kartu produk yang terlihat UTUH (terlihat lengkap dari judul produk, baris rating/terjual, tulisan 'Peroleh Rp...', hingga harga jualnya).
+                2. ABAIKAN dan JANGAN masukkan kartu produk yang terpotong di bagian paling atas atau paling bawah layar (misalnya yang harganya tidak terlihat atau tombol 'Tambah'-nya terpotong).
+                3. Jangan pernah mencampur angka harga atau komisi dari kartu sebelah ke kartu lain.
+
+                Format setiap objek dalam JSON:
                 - "Nama Produk": string nama lengkap produk yang terlihat.
-                - "Harga": string harga jual utama (contoh: "Rp7.399" atau "Rp78.400").
-                - "Komisi (Rp)": string nominal pada tulisan "Peroleh Rp..." (contoh: "Rp2.610").
-                - "Komisi (%)": angka float persentase komisi yang dihitung dari (nominal Peroleh dibagi Harga dikali 100), bulatkan 1 angka di belakang koma (contoh: 35.3).
-                - "Jumlah Terjual": angka integer penuh dari tulisan "... terjual" (contoh: jika tertulis "8.4K terjual" tulis 8400; jika tertulis "4.9K terjual" tulis 4900; jika tertulis "15 terjual" tulis 15; jika tidak ada tulisan terjual tulis 0).
+                - "Harga": string harga jual utama (contoh: "Rp37.000").
+                - "Komisi (Rp)": string nominal pada tulisan "Peroleh Rp..." (contoh: "Rp5.040").
+                - "Komisi (%)": angka float persentase komisi yang dihitung dari (nominal Peroleh dibagi Harga dikali 100), bulatkan 1 angka di belakang koma (contoh: 13.6).
+                - "Jumlah Terjual": angka integer penuh dari tulisan "... terjual" di dalam kartu produk tersebut (contoh: "8.4K terjual" -> 8400; "46 terjual" -> 46; jika di dalam kartu yang utuh tersebut memang TIDAK ADA tulisan terjual sama sekali, tulis 0).
                 - "Info Sampel": string status sampel jika ada (contoh: "Sampel gratis", "Sampel yang bisa dikembalikan", atau "-").
                 """
                 response = client.models.generate_content(
@@ -65,9 +71,13 @@ if "hasil_produk" in st.session_state:
     st.subheader(f"🏆 Ditemukan {len(hasil)} Produk Potensial Sesuai Filter Anda")
     
     if hasil.empty:
-        st.warning("Tidak ada produk pada gambar ini yang memenuhi batas filter Anda. Coba naikkan angka 'Maksimal Jumlah Terjual' di menu sebelah kiri, atau urutkan katalog HP berdasarkan 'Terbaru'.")
+        st.warning("Tidak ada produk utuh pada gambar ini yang memenuhi batas filter Anda. Coba naikkan angka 'Maksimal Jumlah Terjual' di menu sebelah kiri.")
     else:
         st.dataframe(hasil, use_container_width=True)
+        
+        # Tombol Unduh CSV
+        csv = hasil.to_csv(index=False).encode("utf-8")
+        st.download_button("📥 Unduh Hasil Saringan (.CSV)", data=csv, file_name="produk_tiktok_potensial.csv", mime="text/csv")
         
         st.divider()
         st.subheader("✨ Buat Naskah Promosi TikTok Otomatis")
@@ -88,5 +98,5 @@ if "hasil_produk" in st.session_state:
                     st.error(f"Gagal memanggil AI: {e}")
 
     if "semua_produk" in st.session_state:
-        with st.expander("Lihat semua produk yang berhasil terbaca dari screenshot sebelum difilter"):
+        with st.expander("Lihat semua produk utuh yang terbaca dari screenshot sebelum difilter"):
             st.dataframe(st.session_state["semua_produk"], use_container_width=True)
