@@ -45,7 +45,7 @@ if tombol_proses_gambar:
                 - "Info Sampel": string status sampel jika ada (contoh: "Sampel gratis", "Sampel yang bisa dikembalikan", atau "-").
                 """
                 response = client.models.generate_content(
-                    model="gemini-2.5-flash",
+                    model="gemini-3.5-flash-lite",
                     contents=[prompt, *daftar_gambar],
                 )
                 hasil_bersih = response.text.strip().removeprefix("```json").removesuffix("```").strip()
@@ -81,7 +81,7 @@ if "hasil_produk" in st.session_state:
                     client = genai.Client(api_key=gemini_key)
                     prompt_script = f"Buatkan 1 konsep video TikTok pendek (30 detik) yang sangat menarik dan persuasif untuk mempromosikan produk afiliasi bernama '{produk_pilihan}'. Sertakan: 1) Kalimat pembuka (Hook 3 detik pertama) yang bikin penonton berhenti scrolling, 2) Poin keunggulan produk, 3) Ajakan klik keranjang kuning (Call to Action)."
                     with st.spinner("AI sedang merancang naskah video..."):
-                        response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt_script)
+                        response = client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt_script)
                         st.success("Naskah Video Siap Digunakan!")
                         st.write(response.text)
                 except Exception as e:
